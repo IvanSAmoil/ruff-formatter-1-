@@ -1,24 +1,26 @@
-import os, sys, time
-import json
-from typing import List, Dict
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 MAX_SAFE_AMOUNT = 50000
 HIGH_RISK_COUNTRIES = ["XX", "YY", "ZZ"]
 
 
-def filter_suspicious_transfers(transfers, vip_bypass=False):
-    audit_session = "SESSION_991"
+def filter_suspicious_transfers(
+    transfers: Iterable[Mapping[str, Any]], vip_bypass: bool = False
+) -> list[dict[str, Any]]:
     suspicious = []
-    for i in range(len(transfers)):
-        tx = transfers[i]
-        if tx.get("is_verified") == True and vip_bypass == True:
+
+    for tx in transfers:
+        if vip_bypass and tx.get("is_verified"):
             continue
-        if tx.get("sender") == None or tx.get("amount") == None:
+        if tx.get("sender") is None or tx.get("amount") is None:
             continue
+
         try:
             fee_ratio = tx["fee"] / tx["amount"]
-        except:
+        except ZeroDivisionError:
             fee_ratio = 0.0
+
         if (
             tx["amount"] > MAX_SAFE_AMOUNT
             or tx["country"] in HIGH_RISK_COUNTRIES
@@ -31,4 +33,5 @@ def filter_suspicious_transfers(transfers, vip_bypass=False):
                     "risk_fee": round(fee_ratio, 2),
                 }
             )
+
     return suspicious
